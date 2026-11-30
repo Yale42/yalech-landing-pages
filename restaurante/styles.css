@@ -254,6 +254,7 @@ img { display: block; max-width: 100%; }
 .field small { font-weight: 500; color: var(--muted); }
 .field input[type="date"], .field input[type="text"] {
   width: 100%;
+  min-width: 0; /* el de fecha trae un ancho mínimo propio: así no se encima con «Personas» en tablet */
   min-height: 50px;
   padding: 12px 14px;
   border: 1.5px solid var(--line);
