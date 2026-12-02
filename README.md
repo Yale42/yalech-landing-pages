@@ -62,3 +62,11 @@ Hecho a mano: HTML, CSS y JavaScript, sin herramientas de compilación. Para ver
   Córrelo si agregas un ícono y sale un cuadrito vacío; las instrucciones están al inicio del archivo.
 - `assets/fuentes/actualizar.py` — sirve las tipografías de Google desde este mismo sitio y precarga las del texto, para que
   la página no brinque al cambiar de letra. Córrelo si una página nueva trae un `<link>` a `fonts.googleapis.com`.
+
+## Pruebas
+
+`node pruebas/funciones.mjs` abre cada ejemplo en un Chrome invisible, usa sus formularios y botones como lo haría un
+visitante y revisa el resultado (el mensaje de WhatsApp que se arma, los avisos de error, los filtros…). Al final dice
+«N de N pruebas pasaron»; si algo falla, aparece con ✗ y el detalle debajo. Necesita node 18 o más nuevo y google-chrome.
+Córrelo después de cambiar un ejemplo. Para revisar los 7 repos de una vez (enlaces rotos, navegación entre repos, modo
+muestra, errores de formularios y menú del celular) usa `herramientas/probar.sh` del repo `yalech-web-link-in-bio`.
