@@ -7,7 +7,7 @@
   --red-soft: #ffe1d9;
   --red-text: #d02f1a; /* rojo para textos chicos (contraste) */
 
-  --font: "Archivo", system-ui, sans-serif;
+  --font: "Archivo", "Archivo Respaldo", system-ui, sans-serif;
   --gutter: 20px;
   --max: 1120px;
 }
@@ -23,6 +23,12 @@ body {
 }
 img { display: block; max-width: 100%; }
 
+/* Respaldo del texto mientras llega Archivo: Arial (o Roboto en Android) al tamaño y alto de renglón de Archivo,
+   en vez de la letra del sistema, que en algunos equipos es más ancha y parte los párrafos en más renglones. */
+@font-face { font-family: "Archivo Respaldo"; font-weight: 300 500; size-adjust: 98.2%; ascent-override: 89.6%; descent-override: 21.4%; line-gap-override: 0%;
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Liberation Sans"), local("LiberationSans"), local("Helvetica"); }
+@font-face { font-family: "Archivo Respaldo"; font-weight: 600 900; size-adjust: 98.5%; ascent-override: 89.3%; descent-override: 21.3%; line-gap-override: 0%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Helvetica Bold"); }
 /* Títulos condensados tipo cartel. Usan «Archivo Cartel»: Archivo ya fijo en ancho 68% y grosor 850,
    solo mayúsculas, números y signos (5 KB). Llega antes que la Archivo completa (90 KB), así el título
    no brinca al cambiar de letra en conexiones lentas. Se hizo con fontTools (instancer + subset). */
@@ -32,8 +38,12 @@ img { display: block; max-width: 100%; }
   font-display: swap;
   src: url(../assets/fuentes/archivo-cartel.woff2) format('woff2');
 }
+/* Respaldo mientras llega: Arial negrita (o Roboto en Android) achicada al 75% para que mida casi lo mismo
+   que la letra condensada (mismo ancho y mismo alto de renglón). Así el título no se parte en más renglones si la conexión es muy lenta. */
+@font-face { font-family: 'Cartel Respaldo'; font-weight: 850; size-adjust: 75%; ascent-override: 117.3%; descent-override: 28%; line-gap-override: 8%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Helvetica Bold"); }
 .title, .h2, .price-title, .price-amount, .outro-title, .logo, .wk, .facts strong {
-  font-family: 'Archivo Cartel', var(--font);
+  font-family: 'Archivo Cartel', 'Cartel Respaldo', var(--font);
   font-stretch: 68%;
   font-weight: 850;
   text-transform: uppercase;
