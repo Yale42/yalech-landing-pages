@@ -1,3 +1,11 @@
+/* Letras de respaldo mientras llegan las del diseño: Arial (o Roboto en Android) con el ancho y el alto de renglón
+   medidos de cada letra. Así los títulos y párrafos no cambian de renglones (ni brinca la página) al llegar la letra. */
+@font-face { font-family: "Big Shoulders Display Respaldo"; font-weight: 600 1000; size-adjust: 67.3%; ascent-override: 145.5%; descent-override: 31.2%; line-gap-override: 0%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Helvetica Bold"); }
+@font-face { font-family: "Sora Respaldo"; font-weight: 600 1000; size-adjust: 106.2%; ascent-override: 91.3%; descent-override: 27.3%; line-gap-override: 0%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Helvetica Bold"); }
+@font-face { font-family: "Sora Respaldo"; font-weight: 1 599; size-adjust: 112.8%; ascent-override: 86%; descent-override: 25.7%; line-gap-override: 0%;
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Liberation Sans"), local("LiberationSans"), local("Helvetica"); }
 :root {
   --bg: #0e0f0c;
   --panel: #171913;
@@ -8,8 +16,8 @@
   --lime: #c6f36b;
   --lime-dark: #aedb4f;
 
-  --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
-  --font: "Sora", system-ui, sans-serif;
+  --display: "Big Shoulders Display", "Big Shoulders Display Respaldo", "Arial Narrow", sans-serif;
+  --font: "Sora", "Sora Respaldo", system-ui, sans-serif;
   --gutter: 20px;
   --max: 1160px;
   --radius: 20px;
