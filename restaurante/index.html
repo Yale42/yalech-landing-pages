@@ -279,6 +279,7 @@
           <tr data-days="1,2,3,4"><th scope="row">Lunes a jueves</th><td>8:00 – 22:00</td></tr>
           <tr data-days="5,6"><th scope="row">Viernes y sábado</th><td>8:00 – 24:00</td></tr>
           <tr data-days="0"><th scope="row">Domingo</th><td>9:00 – 18:00</td></tr>
+          <tr data-days="festivo"><th scope="row">25 dic y 1 ene</th><td>Cerrado</td></tr>
         </tbody>
       </table>
     </section>
@@ -331,6 +332,10 @@
     // ---------- Abierto / cerrado (hora de la Ciudad de México) ----------
     // Horario: [abre, cierra] en horas, por día de la semana (0 = domingo)
     const HORARIO = { 0: [9, 18], 1: [8, 22], 2: [8, 22], 3: [8, 22], 4: [8, 22], 5: [8, 24], 6: [8, 24] };
+    // Días festivos en que se cierra (mes-día)
+    const FESTIVOS = ['12-25', '01-01'];
+    const festivo = fecha => FESTIVOS.includes(fecha.slice(5)); // fecha: aaaa-mm-dd
+    const masDias = (fecha, n) => { const [a, m, d] = fecha.split('-').map(Number); return new Date(a, m - 1, d + n).toLocaleDateString('en-CA'); };
     const ahoraCDMX = () => {
       const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
       const get = t => p.find(x => x.type === t).value;
@@ -338,15 +343,24 @@
       return { dia, hora: +get('hour') + +get('minute') / 60 };
     };
     const { dia, hora } = ahoraCDMX();
+    const fechaHoyCDMX = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
     const [abre, cierra] = HORARIO[dia];
-    const abierto = hora >= abre && hora < cierra;
+    const festivoHoy = festivo(fechaHoyCDMX);
+    const abierto = !festivoHoy && hora >= abre && hora < cierra;
+    // Si mañana es festivo, el siguiente día que abrimos es pasado mañana
+    const diaQueAbre = () => {
+      let n = 1;
+      while (festivo(masDias(fechaHoyCDMX, n)) && n < 3) n++;
+      return n === 1 ? 'mañana' : 'el ' + new Date(masDias(fechaHoyCDMX, n) + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long' });
+    };
     const status = document.getElementById('status');
     status.classList.toggle('is-open', abierto);
     status.querySelector('.status-text').textContent = abierto
       ? `Abierto · cierra ${cierra === 24 ? '00' : cierra}:00`
-      : (hora < abre ? `Abre hoy a las ${abre}:00` : 'Cerrado · abre mañana');
+      : festivoHoy ? `Día festivo · abre ${diaQueAbre()}`
+      : (hora < abre ? `Abre hoy a las ${abre}:00` : `Cerrado · abre ${diaQueAbre()}`);
     status.hidden = false;
-    document.querySelectorAll('.hours tr').forEach(tr => tr.classList.toggle('is-today', tr.dataset.days.split(',').includes(String(dia))));
+    document.querySelectorAll('.hours tr').forEach(tr => tr.classList.toggle('is-today', tr.dataset.days.split(',').includes(festivoHoy ? 'festivo' : String(dia))));
 
     // ---------- Pestañas del menú ----------
     const tabs = [...document.querySelectorAll('.tab')];
@@ -375,8 +389,8 @@
     // (hasta una hora antes de cerrar) y, si es hoy, las que todavía no pasan.
     const HORAS = [13, 14, 15, 16, 19, 20, 21];
     const horas = document.getElementById('horas');
-    const fechaHoyCDMX = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
     const libres = fecha => {
+      if (festivo(fecha)) return [];
       const [a, m, d] = fecha.split('-').map(Number);
       const [abre, cierra] = HORARIO[new Date(a, m - 1, d).getDay()];
       return HORAS.filter(h => h >= abre && h + 1 <= cierra && (fecha !== fechaHoyCDMX || h > hora + 0.5));
@@ -395,7 +409,10 @@
       if (!lista.length) {
         const p = document.createElement('p');
         p.className = 'no-hours';
-        p.textContent = 'Ya no hay horarios este día. Elige otro.';
+        const [a, m, d] = form.dia.value.split('-').map(Number);
+        p.textContent = festivo(form.dia.value)
+          ? `El ${d} de ${new Date(a, m - 1, d).toLocaleDateString('es-MX', { month: 'long' })} cerramos por día festivo. Elige otro día.`
+          : 'Ya no hay horarios este día. Elige otro.';
         horas.append(p);
         return;
       }
@@ -408,7 +425,10 @@
     const hoy = new Date();
     form.dia.min = iso(hoy);
     form.dia.max = iso(new Date(hoy.getTime() + 60 * 864e5));
-    form.dia.value = libres(iso(hoy)).length ? iso(hoy) : iso(new Date(hoy.getTime() + 864e5));
+    // El primer día con horarios: hoy, mañana o, si es festivo, el siguiente
+    let primero = iso(hoy);
+    for (let n = 1; !libres(primero).length && n < 4; n++) primero = masDias(iso(hoy), n);
+    form.dia.value = primero;
     pintarHoras();
     form.dia.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(form.dia.value)) pintarHoras(); });
 

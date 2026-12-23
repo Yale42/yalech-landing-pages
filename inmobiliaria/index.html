@@ -360,7 +360,12 @@
     const manana = new Date(Date.now() + 864e5);
     form.dia.min = iso(manana);
     form.dia.max = iso(new Date(Date.now() + 45 * 864e5));
-    form.dia.value = iso(manana);
+    // Días festivos sin visitas (mes-día): si mañana es uno, se sugiere el siguiente
+    const FESTIVOS = ['12-25', '01-01'];
+    const festivo = fecha => FESTIVOS.includes(fecha.slice(5));
+    const sugerido = new Date(manana);
+    while (festivo(iso(sugerido))) sugerido.setDate(sugerido.getDate() + 1);
+    form.dia.value = iso(sugerido);
 
     // Limpia lo que escribe la persona: sin caracteres de control y con largo máximo
     const limpiar = (texto, max) => texto.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -372,6 +377,7 @@
       const ok = sel => opciones(sel).includes(sel.value);
 
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha < form.dia.min || fecha > form.dia.max) { form.dia.focus(); return (error.textContent = 'Elige un día entre mañana y las próximas 6 semanas.'); }
+      if (festivo(fecha)) { form.dia.focus(); const [a, m, d] = fecha.split('-').map(Number); return (error.textContent = `El ${d} de ${new Date(a, m - 1, d).toLocaleDateString('es-MX', { month: 'long' })} no damos visitas por ser día festivo. Elige otro día.`); }
       if (!ok(form.modelo) || !ok(form.hora) || !ok(form.pago)) return (error.textContent = 'Revisa las opciones elegidas.');
       if (nombre.length < 2) { form.nombre.focus(); return (error.textContent = 'Escribe tu nombre para apartar tu visita.'); }
       error.textContent = '';

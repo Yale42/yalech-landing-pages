@@ -288,6 +288,7 @@
           <tr data-dia="6"><th scope="row">Sábado</th><td>10:00 – 20:00</td></tr>
           <tr data-dia="0"><th scope="row">Domingo</th><td>10:00 – 15:00</td></tr>
           <tr data-dia="1"><th scope="row">Lunes</th><td>Cerrado</td></tr>
+          <tr data-dia="festivo"><th scope="row">25 dic y 1 ene</th><td>Cerrado</td></tr>
         </tbody>
       </table>
     </section>
@@ -327,6 +328,10 @@
       ivan: { nombre: 'Iván', dias: [0, 3, 4, 5, 6] },
     };
     const HORARIO = { 0: [10, 15], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [10, 20] }; // lunes cerrado
+    // Días festivos en que se cierra (mes-día)
+    const FESTIVOS = ['12-25', '01-01'];
+    const festivo = d => FESTIVOS.includes(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    const horarioDe = d => (festivo(d) ? null : HORARIO[d.getDay()]);
 
     const pesos = n => '$' + n.toLocaleString('es-MX');
     const porId = id => SERVICIOS.find(s => s[0] === id);
@@ -410,7 +415,7 @@
     };
     // Horas posibles para un día, barbero y duración → [{ m, barbero }]
     const horasLibres = (d, quien, dur) => {
-      const [abre, cierra] = HORARIO[d.getDay()] || [0, 0];
+      const [abre, cierra] = horarioDe(d) || [0, 0];
       const res = [];
       for (let m = abre * 60; m + dur <= cierra * 60; m += 30) {
         if (esHoy(d) && m <= ahora + 30) continue;
@@ -425,7 +430,7 @@
     const DIAS = [];
     for (let i = 0; DIAS.length < 6 && i < 14; i++) {
       const d = new Date(hoy); d.setDate(hoy.getDate() + i);
-      if (HORARIO[d.getDay()] && (i > 0 || horasLibres(d, 'cualquiera', 30).length)) DIAS.push(d);
+      if (horarioDe(d) && (i > 0 || horasLibres(d, 'cualquiera', 30).length)) DIAS.push(d);
     }
 
     // ---------- Agenda ----------
@@ -511,7 +516,7 @@
 
     // Marca el día de hoy en la tabla de horario
     const dHoy = hoy.getDay();
-    document.querySelector(`.hours tr[data-dia="${[2, 3, 4, 5].includes(dHoy) ? 2 : dHoy}"]`)?.classList.add('is-today');
+    document.querySelector(`.hours tr[data-dia="${festivo(hoy) ? 'festivo' : [2, 3, 4, 5].includes(dHoy) ? 2 : dHoy}"]`)?.classList.add('is-today');
 
     // ---------- Efectos al bajar ----------
     motion.reveal('.eyebrow, .h2, .sub, .tally, .book-photo');

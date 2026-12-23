@@ -16,6 +16,10 @@ const send = (method, params = {}, sessionId) => new Promise(res => { const i = 
 
 // Próximas fechas por día de la semana (0=dom), en formato yyyy-mm-dd
 const plus = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+// Una prueba puede llevar una fecha y hora (4º dato): la página la toma como «ahora»
+const relojFalso = f => `(() => { const R = Date, dif = new R('${f}') - R.now();
+  class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + dif); } static now() { return R.now() + dif; } }
+  window.Date = D; })();`;
 const next = (dow, plusWeeks = 1) => { const d = new Date(); d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7) + 7 * plusWeeks); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // Helpers que se inyectan en la página
@@ -30,6 +34,18 @@ const HELP = `
 `;
 
 const tests = [
+  ['barberia/index.html', 'Barbería: el 24 en la noche los días se brincan el 25 y el 1 de enero; el 25 marca la fila de festivos', `
+    const d = DIAS.map(clave); ({ ok: d[0] === '2026-12-26' && !d.includes('2026-12-25') && !d.includes('2027-01-01') && d.length === 6, info: d.join(' ') })`, '2026-12-24T19:30'],
+  ['gimnasio/index.html', 'Gimnasio: no hay clases para apartar el 25 ni el 1 de enero', `
+    const d = DIAS.map(clave); ({ ok: d[0] === '2026-12-26' && !d.includes('2027-01-01') && d.length === 6, info: d.join(' ') })`, '2026-12-24T21:00'],
+  ['restaurante/index.html', 'Restaurante: el 24 en la noche dice que abre el sábado y sugiere el 26; el 1 de enero avisa que es festivo', `
+    const st = txt('.status-text'), dia = form.dia.value; set('[name=dia]', '2027-01-01');
+    ({ ok: st === 'Cerrado · abre el sábado' && dia === '2026-12-26' && txt('.no-hours') === 'El 1 de enero cerramos por día festivo. Elige otro día.', info: st + ' · ' + dia + ' · ' + txt('.no-hours') })`, '2026-12-24T23:30'],
+  ['restaurante/index.html', 'Restaurante: el 25 dice «Día festivo · abre mañana» y marca la fila de festivos', `
+    ({ ok: txt('.status-text') === 'Día festivo · abre mañana' && document.querySelector('.hours tr.is-today')?.dataset.days === 'festivo', info: txt('.status-text') })`, '2026-12-25T12:00'],
+  ['inmobiliaria/index.html', 'Inmobiliaria: el 24 sugiere visitar el 26; pedir el 25 avisa y no abre WhatsApp', `
+    const v = form.dia.value; set('[name=dia]', '2026-12-25'); set('[name=nombre]', 'Ana'); form.requestSubmit();
+    ({ ok: v === '2026-12-26' && txt('#form-error').includes('día festivo') && __opened.length === 0, info: v + ' · ' + txt('#form-error') })`, '2026-12-24T10:00'],
   ['index.html', 'Landing pages: 9 ejemplos en 2 carruseles (4 para vender y 5 para agendar) con contador', `
     const c = [...document.querySelectorAll('.rail-count')].map(x => x.textContent.trim());
     ({ ok: document.querySelectorAll('#vender .item').length === 4 && document.querySelectorAll('#agendar .item').length === 5 && c.join() === '1 de 4,1 de 5' && !document.querySelector('.filters'), info: c.join(' | ') })`],
@@ -53,12 +69,14 @@ try {
 
   let pass = 0;
   const lista = process.env.ONLY ? tests.filter(t => t[0].includes(process.env.ONLY)) : tests;
-  for (const [page, name, code] of lista) {
+  for (const [page, name, code, ahora] of lista) {
     const [file, q] = page.split('?');
+    const falso = ahora ? await send('Page.addScriptToEvaluateOnNewDocument', { source: relojFalso(ahora) }, sessionId) : null;
     await send('Page.navigate', { url: 'file://' + path.join(root, file) + (q ? '?' + q : '') }, sessionId);
     await sleep(1500);
     await send('Runtime.evaluate', { expression: HELP }, sessionId);
     const r = await send('Runtime.evaluate', { expression: `(async () => { ${code.trim().replace(/;?\s*\(\{/, ';return ({')} })()`, returnByValue: true, awaitPromise: true }, sessionId);
+    if (falso) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: falso.identifier }, sessionId);
     const v = r.result?.value || { ok: false, info: r.exceptionDetails?.exception?.description || JSON.stringify(r).slice(0, 200) };
     if (v.ok) pass++;
     console.log(`${v.ok ? '✓' : '✗'} ${name}\n    ${v.info}`);
